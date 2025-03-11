@@ -27,6 +27,8 @@ class Drone:
             self.turns_used += self.move_to(order.position, grid) + 1
             self.inventory[product_id] -= quantity
             order.fulfill_item(product_id, quantity)
+            if order.is_fulfilled():
+                order.fullfill_turn = self.turns_used
 
     def unload(self, warehouse, product_id, quantity, grid):
         if self.inventory.get(product_id, 0) >= quantity:

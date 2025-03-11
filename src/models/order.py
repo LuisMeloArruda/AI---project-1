@@ -3,6 +3,7 @@ class Order:
         self.order_id = order_id
         self.position = position  # (row, col)
         self.items = items  # {product_id: quantity}
+        self.fullfill_turn = None
 
     def is_fulfilled(self):
         return all(qty == 0 for qty in self.items.values())
