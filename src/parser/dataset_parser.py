@@ -59,8 +59,11 @@ class DatasetParser:
                 order_items[item] = order_items.get(item, 0) + 1
             self.orders.append(Order(i, (row, col), order_items))
 
+        # Create the Map object with products
+        map_obj = Map(self.rows, self.cols, self.products)
+
         return {
-            "map": Map(self.rows, self.cols),
+            "map": map_obj,
             "drones": [Drone(i, self.warehouses[0].position, self.max_payload) for i in range(self.num_drones)],
             "products": self.products,
             "warehouses": self.warehouses,
