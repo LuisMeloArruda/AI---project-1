@@ -15,7 +15,7 @@ class GreedySolver:
         self.products = parsed_data["products"]  # List of Product objects
         self.product_weights = {p.product_id: p.weight for p in self.products}
 
-    def solve(self):
+    def solve(self, log_callback=None):
         commands = []
         # Sort orders by the number of items (ascending) to handle smaller orders first
         self.orders.sort(key=lambda o: sum(o.items.values()))
@@ -31,7 +31,8 @@ class GreedySolver:
                 # Find all warehouses that have this product
                 candidate_warehouses = [w for w in self.warehouses if w.has_product(product_id, 1)]
                 if not candidate_warehouses:
-                    print(f"Warning: No warehouse has Product {product_id} for Order {order.order_id}")
+                    if log_callback:
+                        log_callback(None, "NO_WAREHOUSE", order)  # Log if no warehouse
                     continue  # No warehouse has this product
                 # Sort warehouses by distance to order's position (closest first)
                 candidate_warehouses.sort(key=lambda w: self.map.distance(w.position, order.position))
@@ -65,7 +66,8 @@ class GreedySolver:
                             possible_drones.append((drone, max_possible, total_time))
                         
                         if not possible_drones:
-                            print(f"Warning: No drones available to fulfill Product {product_id} for Order {order.order_id}")
+                            if log_callback:
+                                log_callback(None, "NO_DRONE", order)  # Log if no drone available
                             break  # No drones can handle this now
                         # Select the drone with the earliest completion time
                         possible_drones.sort(key=lambda x: (x[0].turns_used + x[2], -x[1]))
@@ -92,6 +94,11 @@ class GreedySolver:
                         # Deliver
                         best_drone.deliver(order, product_id, quantity, self.map)
                         
+                        # Log the actions for the visualizer
+                        if log_callback:
+                            log_callback(best_drone, "LOAD", order)  # Log loading
+                            log_callback(best_drone, "DELIVER", order)  # Log delivery
+                        
                         # Update remaining items
                         needed -= quantity
                         remaining_items[product_id] -= quantity
@@ -110,18 +117,14 @@ class GreedySolver:
                 score = math.ceil((self.deadline - order.fullfill_turn) / self.deadline * 100)
                 total_score += score
 
-                # Debug print for each order
-                print(f"Order {order.order_id}:")
-                print(f"  - Fulfillment Turn: {order.fullfill_turn}")
-                print(f"  - Deadline: {self.deadline}")
-                print(f"  - Calculated Score: {score}")
-                print(f"  - Items: {order.items}")
-                print(f"  - Position: {order.position}")
-                print(f"  - Total Turns Used: {order.fullfill_turn}")
-                print("-" * 40)
+                # Log fulfilled order for visualizer
+                if log_callback:
+                    log_callback(None, "ORDER_FULFILLED", order)  # Log fulfilled order
 
         # Prepare the output
         output = [str(len(commands))]
         output.extend(commands)
         output.append(f"\nTotal Score: {total_score}")
+        if log_callback:
+            log_callback(None, "FINISHED", None)  # Log finished
         return '\n'.join(output)
