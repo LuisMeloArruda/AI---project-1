@@ -5,6 +5,9 @@ from tkinter import messagebox, scrolledtext
 from parser.dataset_parser import DatasetParser
 from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
+from solvers.dumb_solver import DumbSolver
+from solvers.better_heuristic_solver import BetterHeuristicSolver
+from solvers.genetic_algorithm import GeneticSolver
 
 class SolverApp:
     def __init__(self, root):
@@ -15,6 +18,9 @@ class SolverApp:
 
         self.solvers = {
             "GreedySolver": GreedySolver,
+            "DumbSolver": DumbSolver,
+            "BetterHeuristicSolver": BetterHeuristicSolver,
+            "GeneticAlgorithm": GeneticSolver
         }
 
         self.raw_data_dir = "../data/raw/"
@@ -22,6 +28,10 @@ class SolverApp:
         self.solution_dir = "../data/solutions/"
 
         os.makedirs(self.solution_dir, exist_ok=True)
+
+        # Store parsed data and selected solver for later use
+        self.parsed_data = None
+        self.selected_solver = None
 
         self.create_solver_buttons()
 
@@ -66,7 +76,7 @@ class SolverApp:
         for dataset_file in dataset_files:
             btn = tk.Button(button_frame, text=dataset_file, width=30, height=2,
                             bg="#2196F3", fg="white", font=("Arial", 11, "bold"),
-                            command=lambda file=dataset_file: self.run_pipeline(file))
+                            command=lambda file=dataset_file: self.load_dataset(file))
             btn.pack(pady=5)
 
         back_btn = tk.Button(self.root, text="Back", width=15, bg="#f44336", fg="white",
@@ -74,22 +84,17 @@ class SolverApp:
                              command=self.create_solver_buttons)
         back_btn.pack(pady=20)
 
-    def run_pipeline(self, filename):
+    def load_dataset(self, filename):
+        # Load and parse the dataset
         dataset_path = os.path.join(self.raw_data_dir, filename)
-        parsed_output_filename = filename.replace(".in", "_parsed.txt")
-        solution_output_filename = filename.replace(".in", "_solution.txt")
-
-        parsed_output_path = os.path.join(self.parsed_data_dir, parsed_output_filename)
-        solution_output_path = os.path.join(self.solution_dir, solution_output_filename)
-
         parser = DatasetParser(dataset_path)
-        data = parser.parse()
+        self.parsed_data = parser.parse()
 
-        # Pass the parsed data to Visualizer to show the simulation
-        self.start_visualization(data)
+        # Open the visualization window
+        self.start_visualization()
 
-    def start_visualization(self, data):
-        # Create a new window and start the Visualizer for the drone delivery
+    def start_visualization(self):
+        # Create a new window and start the Visualizer
         root = tk.Tk()
-        app = Visualizer(root, data)
+        app = Visualizer(root, self.parsed_data, self.selected_solver, self.solution_dir)
         root.mainloop()

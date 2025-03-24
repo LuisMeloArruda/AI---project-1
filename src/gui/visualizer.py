@@ -1,20 +1,23 @@
 import tkinter as tk
 from tkinter import ttk
-from solvers.greedy_solver import GreedySolver
+import os
 
 class Visualizer:
     num = 0
-    def __init__(self, root, data):
+    def __init__(self, root, data, selected_solver, solution_dir):
         self.root = root
         self.data = data  # Pass data to Visualizer
+        self.selected_solver = selected_solver  # Pass selected solver to Visualizer
+        self.solution_dir = solution_dir  # Directory to save the solution file
         self.root.title("Drone Delivery Visualizer")
 
         self.map = self.data["map"]
         # Scale canvas size directly based on map's rows and cols (2px per cell)
-        self.canvas_width = self.map.rows * 1.5 # 2px per column
-        self.canvas_height = self.map.cols * 1.5 # 2px per row
+        self.canvas_width = self.map.rows * 1.5  # 2px per column
+        self.canvas_height = self.map.cols * 1.5  # 2px per row
 
         self.simulation_complete = False  # Flag to track simulation completion
+        self.solution = None  # Store the solution for later use
 
         self.setup_ui()
 
@@ -32,6 +35,9 @@ class Visualizer:
         self.status_label.pack(pady=5)
 
     def start_simulation(self):
+        # Disable the "Start Simulation" button to prevent multiple clicks
+        self.start_button.config(state=tk.DISABLED)
+
         # Use the data passed to Visualizer
         self.map = self.data["map"]
         self.drones = self.data["drones"]
@@ -53,10 +59,8 @@ class Visualizer:
 
         for warehouse in self.warehouses:
             x, y = warehouse.position
-            print(f"Warehouse {warehouse.warehouse_id} position: {x}, {y}\n")
             canvas_x = x * self.cell_width
             canvas_y = y * self.cell_height
-            print(f"Canvas position: {canvas_x}, {canvas_y}\n\n")
             self.canvas.create_rectangle(canvas_x-3, canvas_y-3, canvas_x+3, canvas_y+3, fill="blue", outline="")
 
         # Draw drones
@@ -72,11 +76,29 @@ class Visualizer:
         self.progress["maximum"] = len(self.orders)
 
         # Start solver
-        solver = GreedySolver(self.data)
-        solver.solve(self.update_visuals)  # Corrected method call
+        solver = self.selected_solver(self.data)
+        self.solution = solver.solve(self.update_visuals)  # Capture the solution
+
+        # Write the solution to the output file
+        self.write_solution_to_file()
 
         self.status_label.config(text="Simulation Completed...")
         self.simulation_complete = True
+
+    def write_solution_to_file(self):
+        if self.solution is None:
+            print("Warning: No solution to write.")
+            return
+
+        # Define the output file path
+        solution_output_filename = "solution_output.txt"  # You can customize the filename
+        solution_output_path = os.path.join(self.solution_dir, solution_output_filename)
+
+        # Write the solution to the file
+        with open(solution_output_path, "w") as solution_file:
+            solution_file.write(self.solution)
+
+        print(f"Solution written to: {solution_output_path}")
 
     def update_visuals(self, drone, event_type, related_obj):
         if drone is None:
