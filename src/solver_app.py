@@ -6,7 +6,6 @@ from parser.dataset_parser import DatasetParser
 from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
 from solvers.dumb_solver import DumbSolver
-from solvers.better_heuristic_solver import BetterHeuristicSolver
 from solvers.genetic_algorithm import GeneticSolver
 
 class SolverApp:
@@ -19,7 +18,6 @@ class SolverApp:
         self.solvers = {
             "GreedySolver": GreedySolver,
             "DumbSolver": DumbSolver,
-            "BetterHeuristicSolver": BetterHeuristicSolver,
             "GeneticAlgorithm": GeneticSolver
         }
 
