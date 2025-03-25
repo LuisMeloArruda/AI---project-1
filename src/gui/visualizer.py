@@ -4,7 +4,8 @@ import os
 
 class Visualizer:
     num = 0
-    def __init__(self, root, data, selected_solver, solution_dir):
+    def __init__(self, root, data, selected_solver, solution_dir, filename):
+        self.filename = filename
         self.root = root
         self.data = data  # Pass data to Visualizer
         self.selected_solver = selected_solver  # Pass selected solver to Visualizer
@@ -91,7 +92,7 @@ class Visualizer:
             return
 
         # Define the output file path
-        solution_output_filename = "solution_output.txt"  # You can customize the filename
+        solution_output_filename = f"{self.filename}_solution_{self.selected_solver.__name__}.txt"  # You can customize the filename  # You can customize the filename
         solution_output_path = os.path.join(self.solution_dir, solution_output_filename)
 
         # Write the solution to the file
