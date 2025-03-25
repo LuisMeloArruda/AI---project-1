@@ -7,6 +7,7 @@ from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
 from solvers.dumb_solver import DumbSolver
 from solvers.genetic_algorithm import GeneticSolver
+from solvers.greedy_solver_multiple_products import GreedySolverMultipleProducts
 
 class SolverApp:
     def __init__(self, root):
@@ -18,7 +19,8 @@ class SolverApp:
         self.solvers = {
             "GreedySolver": GreedySolver,
             "DumbSolver": DumbSolver,
-            "GeneticAlgorithm": GeneticSolver
+            "GeneticAlgorithm": GeneticSolver,
+            "GreedyMaxLoad": GreedySolverMultipleProducts
         }
 
         self.raw_data_dir = "../data/raw/"

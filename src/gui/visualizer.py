@@ -102,7 +102,7 @@ class Visualizer:
 
     def update_visuals(self, drone, event_type, related_obj):
         if drone is None:
-            print("Warning: Received None as drone in update_visuals.")
+            #print("Warning: Received None as drone in update_visuals.")
             return  # Early exit if drone is None
 
         # If simulation is not complete, update GUI for the current event

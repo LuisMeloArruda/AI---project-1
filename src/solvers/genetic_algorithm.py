@@ -246,11 +246,7 @@ class GeneticSolver:
     def solve(self, log_callback=None):
         """Evolutionary process with enhanced validation"""
         # Population initialization
-        population = []
-        while len(population) < 50:
-            ind = self.toolbox.individual()
-            if len(ind) > 0 and self.evaluate_individual(ind)[0] > 0:
-                population.append(ind)
+        population = self.toolbox.population(n=50)
 
         # Evolutionary setup
         hof = tools.HallOfFame(1)
