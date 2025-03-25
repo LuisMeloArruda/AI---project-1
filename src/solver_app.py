@@ -91,10 +91,16 @@ class SolverApp:
         self.parsed_data = parser.parse()
 
         # Open the visualization window
-        self.start_visualization()
+        self.start_visualization(filename[:-3])
 
-    def start_visualization(self):
+    def start_visualization(self, filename):
         # Create a new window and start the Visualizer
-        root = tk.Tk()
-        app = Visualizer(root, self.parsed_data, self.selected_solver, self.solution_dir)
-        root.mainloop()
+        if self.selected_solver == DumbSolver:
+            # Start solver
+            solver = self.selected_solver(self.parsed_data)
+            self.solution = solver.solve()  # Capture the solution
+            self.simulation_complete = True
+        else:
+            root = tk.Tk()
+            app = Visualizer(root, self.parsed_data, self.selected_solver, self.solution_dir, filename)
+            root.mainloop()
