@@ -17,9 +17,11 @@ class AggressiveSolver:
 
     def solve(self, log_callback=None):
         commands = []
-        self.orders.sort(key=lambda o: sum(o.items.values()), reverse=True)  # Prioriza pedidos grandes
+        # Sort orders by the number of items (descending) to handle bigger orders first
+        self.orders.sort(key=lambda o: sum(o.items.values()), reverse=True)
         
         for order in self.orders:
+
             remaining_items = order.items.copy()
             
             while remaining_items:

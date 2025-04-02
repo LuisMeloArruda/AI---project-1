@@ -43,7 +43,12 @@ class GreedySolverMultipleProducts:
                             continue
                         
                         selected_items = {}
-                        for product_id, needed in list(remaining_items.items()):
+                        for product_id in warehouse.inventory.keys():
+                            if product_id not in remaining_items:
+                                continue
+                            needed = remaining_items.get(product_id, 0)
+                            if needed <= 0:
+                                continue
                             if warehouse.has_product(product_id, 1):
                                 max_possible = min(needed, warehouse.inventory[product_id], available_capacity // self.product_weights[product_id])
                                 if max_possible > 0:
