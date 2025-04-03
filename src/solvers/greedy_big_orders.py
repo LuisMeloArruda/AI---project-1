@@ -5,7 +5,7 @@ from models.product import Product
 from models.map import Map
 import math  # For math.ceil
 
-class AggressiveSolver:
+class GreedyBigOrdersFirst:
     def __init__(self, parsed_data):
         self.map = parsed_data["map"]
         self.drones = parsed_data["drones"]
