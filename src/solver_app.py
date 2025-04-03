@@ -5,11 +5,13 @@ from tkinter import messagebox, scrolledtext
 from parser.dataset_parser import DatasetParser
 from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
+from gui.MetaHeuristicVIsualizer import MetaheuristicVisualizer
 from solvers.dumb_solver import DumbSolver
 from solvers.greedy_multiple_products import GreedySolverMultipleProducts
 from solvers.greedy_big_orders import GreedyBigOrdersFirst
 from solvers.greedy_more_turns import GreedyMoreTurns
 from solvers.greedy_far_warehouse import GreedyFarWarehouse
+from solvers.meta_heuristics import hill_climbing, simulated_annealing, improved_genetic_algorithm
 
 class SolverApp:
     def __init__(self, root):
@@ -24,7 +26,16 @@ class SolverApp:
             "GreedySolverMultipleProducts": GreedySolverMultipleProducts,
             "GreedyBigOrdersFirst": GreedyBigOrdersFirst,
             "GreedyMoreTurns": GreedyMoreTurns,
-            "GreedyFarWarehouse": GreedyFarWarehouse
+            "GreedyFarWarehouse": GreedyFarWarehouse,
+            "Hill Climbing": hill_climbing,
+            "Simulated Annealing": simulated_annealing,
+            "Genetic Algorithm": improved_genetic_algorithm
+        }
+
+        self.metaheuristics = {
+            "Hill Climbing": hill_climbing,
+            "Simulated Annealing": simulated_annealing,
+            "Genetic Algorithm": improved_genetic_algorithm
         }
 
         self.raw_data_dir = "../data/raw/"
@@ -49,14 +60,29 @@ class SolverApp:
         header = tk.Label(self.root, text="Select an Algorithm", font=("Arial", 16, "bold"), bg="#f0f0f0")
         header.pack(pady=20)
 
-        button_frame = tk.Frame(self.root, bg="#f0f0f0")
-        button_frame.pack()
-
+        # Regular solvers frame
+        regular_frame = tk.Frame(self.root, bg="#f0f0f0")
+        regular_frame.pack(pady=10)
+        
+        tk.Label(regular_frame, text="Deterministic Solvers", font=("Arial", 12)).pack()
+        
         for solver_name in self.solvers.keys():
-            btn = tk.Button(button_frame, text=solver_name, width=25, height=2,
-                            bg="#4CAF50", fg="white", font=("Arial", 12, "bold"),
-                            command=lambda name=solver_name: self.select_solver(name))
-            btn.pack(pady=8)
+            btn = tk.Button(regular_frame, text=solver_name, width=25, height=2,
+                          bg="#4CAF50", fg="white", font=("Arial", 12),
+                          command=lambda name=solver_name: self.select_solver(name))
+            btn.pack(pady=5)
+
+        # Metaheuristics frame
+        meta_frame = tk.Frame(self.root, bg="#f0f0f0")
+        meta_frame.pack(pady=10)
+        
+        tk.Label(meta_frame, text="Metaheuristics", font=("Arial", 12)).pack()
+        
+        for meta_name in self.metaheuristics.keys():
+            btn = tk.Button(meta_frame, text=meta_name, width=25, height=2,
+                          bg="#2196F3", fg="white", font=("Arial", 12),
+                          command=lambda name=meta_name: self.start_metaheuristic(name))
+            btn.pack(pady=5)
 
     def select_solver(self, solver_name):
         self.selected_solver = self.solvers[solver_name]
@@ -98,13 +124,32 @@ class SolverApp:
         self.start_visualization(filename[:-3])
 
     def start_visualization(self, filename):
-        # Create a new window and start the Visualizer
-        if self.selected_solver == DumbSolver:
-            # Start solver
+        if self.selected_solver in [DumbSolver]:
+            # Handle simple solvers
             solver = self.selected_solver(self.parsed_data)
-            self.solution = solver.solve()  # Capture the solution
+            self.solution = solver.solve()
             self.simulation_complete = True
-        else:
+        elif self.selected_solver in [hill_climbing, simulated_annealing, improved_genetic_algorithm]:
+            # Handle metaheuristics with special visualizer
             root = tk.Tk()
-            app = Visualizer(root, self.parsed_data, self.selected_solver, self.solution_dir, filename)
+            app = MetaheuristicVisualizer(root, self.parsed_data, self.selected_solver, 
+                                         self.solution_dir, filename)
             root.mainloop()
+        else:
+            # Handle regular solvers with standard visualizer
+            root = tk.Tk()
+            app = Visualizer(root, self.parsed_data, self.selected_solver, 
+                            self.solution_dir, filename)
+            root.mainloop()
+
+    def start_metaheuristic(self, meta_name):
+        """Start the metaheuristic visualizer directly with hardcoded dataset"""
+        selected_algorithm = self.metaheuristics[meta_name]
+        
+        # Create new window for visualization
+        root = tk.Toplevel(self.root)
+        app = MetaheuristicVisualizer(
+            root, 
+            selected_algorithm, 
+            self.solution_dir
+        )
