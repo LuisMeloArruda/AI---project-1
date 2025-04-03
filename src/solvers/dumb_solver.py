@@ -120,6 +120,16 @@ class DumbSolver:
             avg_score = sum(Scores) / len(Scores)
             file.write(f"Average score: {avg_score}\n")
 
+            # Calculate median and quartiles
+            median = np.median(Scores)
+            q1 = np.percentile(Scores, 25)
+            q3 = np.percentile(Scores, 75)
+
+            # Write median and quartiles to the file
+            file.write(f"Median score: {median:.2f}\n")
+            file.write(f"Q1 (25th percentile): {q1:.2f}\n")
+            file.write(f"Q3 (75th percentile): {q3:.2f}\n")
+
         # Generate boxplot with median and quartiles
         plt.boxplot(Scores, vert=False, patch_artist=True, showmeans=True)
         plt.title('Scores Distribution')

@@ -21,7 +21,7 @@ class GreedyRandomWarehouse:
 
     def solve(self, log_callback=None):
         Scores = []
-        for i in range(10):
+        for i in range(100):
             random.seed(i)
 
             # Make deep copies of the data structures
@@ -140,7 +140,10 @@ class GreedyRandomWarehouse:
         plt.title('Scores Distribution')
         plt.xlabel('Scores')
 
-        # Annotate median and quartiles
+        # Calculate and annotate median and quartiles
+        median = np.median(Scores)
+        q1 = np.percentile(Scores, 25)
+        q3 = np.percentile(Scores, 75)
         plt.annotate(f'Median: {median:.2f}', xy=(median, 1), xytext=(median, 1.2),
                     arrowprops=dict(facecolor='black', arrowstyle='->'), ha='center')
         plt.annotate(f'Q1: {q1:.2f}', xy=(q1, 1), xytext=(q1, 1.2),
