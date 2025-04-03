@@ -11,6 +11,7 @@ from solvers.greedy_multiple_products import GreedySolverMultipleProducts
 from solvers.greedy_big_orders import GreedyBigOrdersFirst
 from solvers.greedy_more_turns import GreedyMoreTurns
 from solvers.greedy_far_warehouse import GreedyFarWarehouse
+from solvers.greedy_random_warehouse import GreedyRandomWarehouse
 
 class SolverApp:
     def __init__(self, root):
@@ -26,7 +27,8 @@ class SolverApp:
             "GreedySolverMultipleProducts": GreedySolverMultipleProducts,
             "GreedyBigOrdersFirst": GreedyBigOrdersFirst,
             "GreedyMoreTurns": GreedyMoreTurns,
-            "GreedyFarWarehouse": GreedyFarWarehouse
+            "GreedyFarWarehouse": GreedyFarWarehouse,
+            "GreedyRandomWarehouse": GreedyRandomWarehouse
         }
 
         self.raw_data_dir = "../data/raw/"
@@ -101,9 +103,9 @@ class SolverApp:
 
     def start_visualization(self, filename):
         # Create a new window and start the Visualizer
-        if self.selected_solver == DumbSolver:
+        if self.selected_solver == DumbSolver or self.selected_solver == GreedyRandomWarehouse:
             # Start solver
-            solver = self.selected_solver(self.parsed_data)
+            solver = self.selected_solver(self.parsed_data, filename[:-3])
             self.solution = solver.solve()  # Capture the solution
             self.simulation_complete = True
         else:

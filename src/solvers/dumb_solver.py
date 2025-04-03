@@ -1,9 +1,10 @@
 import random
 import copy
 import matplotlib.pyplot as plt  # Import matplotlib
+import numpy as np  # Import numpy for numerical operations
 
 class DumbSolver:
-    def __init__(self, parsed_data):
+    def __init__(self, parsed_data, filename):
         self.map = parsed_data["map"]
         self.drones = parsed_data["drones"]
         self.orders = parsed_data["orders"]
@@ -22,7 +23,6 @@ class DumbSolver:
             drones = copy.deepcopy(self.drones)
             warehouses = copy.deepcopy(self.warehouses)
 
-            commands = []
             random.shuffle(orders)  # Randomize the order of orders
 
             for order in orders:
@@ -79,10 +79,6 @@ class DumbSolver:
                             # Randomly select a drone from the possible drones
                             drone, max_possible, total_time = random.choice(possible_drones)
 
-                            # Generate commands
-                            commands.append(f"{drone.drone_id} L {warehouse.warehouse_id} {product_id} {max_possible}")
-                            commands.append(f"{drone.drone_id} D {order.order_id} {product_id} {max_possible}")
-
                             # Update drone's state
                             drone.move_to(warehouse.position, self.map)
                             drone.load(warehouse, product_id, max_possible, self.map)
@@ -117,10 +113,27 @@ class DumbSolver:
             Scores.append(total_score)
             print(f"Iteration {i + 1}: Score = {total_score}")
         
-        avg_score = sum(Scores) / len(Scores)
-        print(f"Average Score: {avg_score}")
-        # Generate boxplot
-        plt.boxplot(Scores, vert=False)
+        with open("{filename}_solution_DumbSolver.txt", "w") as file:
+            for i in range(len(Scores)):
+                score = Scores[i]
+                file.write(f"Iteration {i} score: {score}\n")
+            avg_score = sum(Scores) / len(Scores)
+            file.write(f"Average score: {avg_score}\n")
+
+        # Generate boxplot with median and quartiles
+        plt.boxplot(Scores, vert=False, patch_artist=True, showmeans=True)
         plt.title('Scores Distribution')
         plt.xlabel('Scores')
+
+        # Calculate and annotate median and quartiles
+        median = np.median(Scores)
+        q1 = np.percentile(Scores, 25)
+        q3 = np.percentile(Scores, 75)
+        plt.annotate(f'Median: {median:.2f}', xy=(median, 1), xytext=(median, 1.2),
+                     arrowprops=dict(facecolor='black', arrowstyle='->'), ha='center')
+        plt.annotate(f'Q1: {q1:.2f}', xy=(q1, 1), xytext=(q1, 1.2),
+                     arrowprops=dict(facecolor='blue', arrowstyle='->'), ha='center')
+        plt.annotate(f'Q3: {q3:.2f}', xy=(q3, 1), xytext=(q3, 1.2),
+                     arrowprops=dict(facecolor='green', arrowstyle='->'), ha='center')
+
         plt.show()

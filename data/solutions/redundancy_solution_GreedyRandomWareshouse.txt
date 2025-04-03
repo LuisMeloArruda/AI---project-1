@@ -1,0 +1,14 @@
+Iteration 0 score: 93443
+Iteration 1 score: 93420
+Iteration 2 score: 93393
+Iteration 3 score: 93339
+Iteration 4 score: 93357
+Iteration 5 score: 93384
+Iteration 6 score: 93318
+Iteration 7 score: 93411
+Iteration 8 score: 93402
+Iteration 9 score: 93576
+Average score: 93404.3
+Median score: 93397.50
+Q1 (25th percentile): 93363.75
+Q3 (75th percentile): 93417.75

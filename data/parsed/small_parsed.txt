@@ -1,0 +1,18 @@
+Map size: 100x100
+Number of drones: 3
+Simulation deadline: 50
+Max drone payload: 500
+
+Products:
+- Product 0: 100u
+- Product 1: 5u
+- Product 2: 450u
+
+Warehouses:
+- Warehouse 0 at (0, 0) with inventory {0: 5, 1: 1, 2: 0}
+- Warehouse 1 at (5, 5) with inventory {0: 0, 1: 10, 2: 2}
+
+Orders:
+- Order 0 at (1, 1) with items {2: 1, 0: 1}
+- Order 1 at (3, 3) with items {0: 1}
+- Order 2 at (5, 6) with items {2: 1}
