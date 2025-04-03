@@ -7,8 +7,10 @@ from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
 from solvers.dumb_solver import DumbSolver
 from solvers.genetic_algorithm import GeneticSolver
-from solvers.greedy_solver_multiple_products import GreedySolverMultipleProducts
-from solvers.greedy_prioritize_order_complete import AggressiveSolver
+from solvers.greedy_multiple_products import GreedySolverMultipleProducts
+from solvers.greedy_big_orders import AggressiveSolver
+from solvers.greedy_more_turns import GreedyMoreTurns
+from solvers.greedy_far_warehouse import GreedyFarWarehouse
 
 class SolverApp:
     def __init__(self, root):
@@ -22,7 +24,9 @@ class SolverApp:
             "DumbSolver": DumbSolver,
             "GeneticAlgorithm": GeneticSolver,
             "GreedyMaxLoad": GreedySolverMultipleProducts,
-            "AggressiveSolver": AggressiveSolver
+            "AggressiveSolver": AggressiveSolver,
+            "GreedyMoreTurns": GreedyMoreTurns,
+            "GreedyFarWarehouse": GreedyFarWarehouse
         }
 
         self.raw_data_dir = "../data/raw/"
