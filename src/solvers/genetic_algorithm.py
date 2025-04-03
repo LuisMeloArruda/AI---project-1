@@ -1,280 +1,214 @@
 import random
-import copy
-from deap import base, creator, tools, algorithms
-from models.drone import Drone
-from models.order import Order
-from models.warehouse import Warehouse
-from models.map import Map
-from solvers.greedy_solver import GreedySolver
+import math
+from typing import List, Tuple, Dict
+from collections import defaultdict
 
-class GeneticSolver:
-    def __init__(self, parsed_data):
-        # System state initialization
-        self.map = parsed_data["map"]
-        self.drones = parsed_data["drones"]
-        self.orders = parsed_data["orders"] 
-        self.warehouses = parsed_data["warehouses"]
-        self.deadline = parsed_data["deadline"]
-        self.products = parsed_data["products"]
-        self.product_weights = {p.product_id: p.weight for p in self.products}
+class Order:
+    def __init__(self, order_id: int, position: Tuple[int, int], items: int):
+        self.order_id = order_id
+        self.position = position
+        self.items = items
 
-        # Preserve original state templates
-        self.original_warehouse_states = {
-            w.warehouse_id: copy.deepcopy(w.inventory) for w in self.warehouses
-        }
-        self.original_order_states = {
-            o.order_id: copy.deepcopy(o.items) for o in self.orders
-        }
-        self.original_drone_states = {
-            d.drone_id: (copy.deepcopy(d.position), d.max_payload) for d in self.drones
-        }
+class Warehouse:
+    def __init__(self, warehouse_id: int, position: Tuple[int, int]):
+        self.warehouse_id = warehouse_id
+        self.position = position
 
-        # DEAP framework setup
-        creator.create("FitnessMax", base.Fitness, weights=(1.0,))
-        creator.create("Individual", list, fitness=creator.FitnessMax)
+class Drone:
+    def __init__(self, drone_id: int, position: Tuple[int, int]):
+        self.drone_id = drone_id
+        self.position = position
+        self.time_used = 0
 
-        self.toolbox = base.Toolbox()
-        self.toolbox.register("individual", self.init_individual)
-        self.toolbox.register("population", tools.initRepeat, list, self.toolbox.individual)
-        self.toolbox.register("evaluate", self.evaluate_individual)
-        self.toolbox.register("mate", self.crossover)
-        self.toolbox.register("mutate", self.mutate_individual)
-        self.toolbox.register("select", tools.selTournament, tournsize=3)
+def distance(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> int:
+    return math.ceil(math.sqrt((pos1[0] - pos2[0])**2 + (pos1[1] - pos2[1])**2))
 
-    def init_individual(self):
-        """Generate initial individual with validity guarantees"""
-        max_retries = 5
-        for _ in range(max_retries):
-            greedy_solver = GreedySolver({
-                "map": self.map,
-                "drones": copy.deepcopy(self.drones),
-                "orders": copy.deepcopy(self.orders),
-                "warehouses": copy.deepcopy(self.warehouses),
-                "deadline": self.deadline,
-                "products": self.products
-            })
-            solution = greedy_solver.solve()
-            if solution:
-                commands = solution.split("\n")[1:-1]  # Remove header/footer
-                if len(commands) > 0:
-                    return creator.Individual(commands)
-        return creator.Individual([])
+def evaluate(chromosome: List[Tuple[int, int]], warehouse: Warehouse, 
+             orders: List[Order], drones: List[Drone], deadline: int) -> Tuple[float, float]:
+    drone_times = [0] * len(drones)
+    drone_positions = [warehouse.position for _ in drones]
+    order_requirements = {order.order_id: order.items for order in orders}
+    order_deliveries = {order.order_id: 0 for order in orders}
+    order_completion = {order.order_id: -1 for order in orders}
 
-    def reset_system_state(self):
-        """Reset all entities to their original state"""
-        # Reset drones
-        for drone in self.drones:
-            original_pos, original_payload = self.original_drone_states[drone.drone_id]
-            drone.position = original_pos
-            drone.inventory = {}
-            drone.turns_used = 0
-            drone.max_payload = original_payload
-
-        # Reset warehouses
-        for warehouse in self.warehouses:
-            warehouse.inventory = copy.deepcopy(
-                self.original_warehouse_states[warehouse.warehouse_id]
-            )
-
-        # Reset orders
-        for order in self.orders:
-            order.items = copy.deepcopy(self.original_order_states[order.order_id])
-            order.fullfill_turn = None
-
-    def validate_command(self, parts):
-        """Ensure command structure and IDs are valid"""
-        if len(parts) < 5:
-            return False
-        try:
-            drone_id = int(parts[0])
-            action = parts[1]
+    for drone_id, order_id in chromosome:
+        if order_deliveries[order_id] >= order_requirements[order_id]:
+            continue
             
-            # Validate drone exists
-            if drone_id >= len(self.drones) or drone_id < 0:
-                return False
+        order = next((o for o in orders if o.order_id == order_id), None)
+        if not order:
+            continue
+            
+        if drone_positions[drone_id] != warehouse.position:
+            dist = distance(drone_positions[drone_id], warehouse.position)
+            drone_times[drone_id] += dist
+            drone_positions[drone_id] = warehouse.position
+            
+        dist = distance(warehouse.position, order.position)
+        drone_times[drone_id] += dist + 2
+        drone_positions[drone_id] = order.position
+        
+        order_deliveries[order_id] += 1
+        
+        if order_deliveries[order_id] == order_requirements[order_id]:
+            order_completion[order_id] = drone_times[drone_id]
 
-            if action == "L":
-                warehouse_id = int(parts[2])
-                product_id = int(parts[3])
-                quantity = int(parts[4])
-                return (
-                    warehouse_id < len(self.warehouses) and
-                    product_id < len(self.products) and
-                    quantity > 0
-                )
+    total_score = 0.0
+    for order in orders:
+        if order_completion[order.order_id] == -1:
+            continue
+        t = order_completion[order.order_id]
+        if t > deadline:
+            continue
+        score = math.ceil((deadline - t) / deadline * 100)
+        total_score += score
+
+    makespan = max(drone_times)
+    
+    unfulfilled = sum(1 for oid in order_requirements if order_completion[oid] == -1)
+    late = sum(1 for oid in order_requirements if order_completion[oid] > deadline and order_completion[oid] != -1)
+    
+    penalty = (unfulfilled + late) * 1000
+    return (max(0, total_score - penalty), makespan)
+
+def generate_initial_population(pop_size: int, num_drones: int, orders: List[Order]) -> List[List[Tuple[int, int]]]:
+    population = []
+    order_ids = [oid for o in orders for oid in [o.order_id] * o.items]
+    
+    for _ in range(pop_size):
+        chromosome = [(random.randint(0, num_drones-1), oid) for oid in order_ids]
+        random.shuffle(chromosome)
+        population.append(chromosome)
+    return population
+
+def selection(population: List[List[Tuple[int, int]]], warehouse: Warehouse, 
+              orders: List[Order], drones: List[Drone], deadline: int) -> List[List[Tuple[int, int]]]:
+    fitnesses = [evaluate(chromo, warehouse, orders, drones, deadline)[0] for chromo in population]
+    max_fitness = max(fitnesses)
+    if max_fitness <= 0:
+        return random.choices(population, k=len(population))
+    
+    scaled = [f - min(fitnesses) + 1 for f in fitnesses]
+    total = sum(scaled)
+    probs = [s/total for s in scaled]
+    return random.choices(population, weights=probs, k=len(population))
+
+def crossover(p1: List[Tuple[int, int]], p2: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    if len(p1) <= 1:  # Handle very short chromosomes
+        return p1.copy()
+    pt = random.randint(1, len(p1)-1)
+    return p1[:pt] + p2[pt:]
+
+def mutation(chromosome: List[Tuple[int, int]], rate: float, num_drones: int) -> List[Tuple[int, int]]:
+    for i in range(len(chromosome)):
+        if random.random() < rate:
+            chromosome[i] = (random.randint(0, num_drones-1), chromosome[i][1])
+    return chromosome
+
+def genetic_algorithm(warehouse: Warehouse, orders: List[Order], 
+                      drones: List[Drone], pop_size: int, 
+                      generations: int, mutation_rate: float,
+                      deadline: int) -> List[Tuple[int, int]]:
+    
+    population = generate_initial_population(pop_size, len(drones), orders)
+    best_score = -float('inf')
+    best_chromosome = None
+    
+    for gen in range(generations):
+        scores = []
+        for chromo in population:
+            score, _ = evaluate(chromo, warehouse, orders, drones, deadline)
+            scores.append(score)
+            if score > best_score:
+                best_score = score
+                best_chromosome = chromo.copy()
+        
+        if gen % 10 == 0 or gen == generations-1:
+            avg = sum(scores)/len(scores)
+            print(f"Gen {gen}: Best={best_score}, Avg={avg:.1f}")
+        
+        parents = selection(population, warehouse, orders, drones, deadline)
+        
+        new_pop = []
+        for i in range(0, len(parents), 2):
+            if i+1 >= len(parents):
+                new_pop.append(parents[i])
+                continue
                 
-            elif action == "D":
-                order_id = int(parts[2])
-                product_id = int(parts[3])
-                quantity = int(parts[4])
-                return (
-                    order_id < len(self.orders) and
-                    product_id < len(self.products) and
-                    quantity > 0
-                )
-                
-            return False
-        except ValueError:
-            return False
+            p1, p2 = parents[i], parents[i+1]
+            c1 = crossover(p1, p2)
+            c2 = crossover(p2, p1)
+            new_pop.extend([
+                mutation(c1, mutation_rate, len(drones)),
+                mutation(c2, mutation_rate, len(drones))
+            ])
+        population = new_pop
+    
+    return best_chromosome
 
-    def evaluate_individual(self, individual):
-        """Fitness evaluation with state protection"""
-        self.reset_system_state()
-        total_score = 0
-        
-        try:
-            for command in individual:
-                if not command.strip():
-                    continue
-                    
-                parts = command.split()
-                if not self.validate_command(parts):
-                    continue
+def main():
+    warehouse = Warehouse(0, (0, 0))
+    
+    orders = [
+        Order(0, (5, 0), 3),    # 3 items
+        Order(1, (0, 5), 2),    # 2 items
+        Order(2, (8, 8), 4),    # 4 items
+        Order(3, (2, 10), 1),   # 1 item
+        Order(4, (10, 2), 2),   # 2 items
+        Order(5, (7, 3), 3),    # 3 items
+        Order(6, (3, 7), 2),    # 2 items
+        Order(7, (12, 0), 1),   # 1 item
+        Order(8, (0, 12), 3),   # 3 items
+        Order(9, (6, 6), 2),    # 2 items
+        Order(10, (9, 4), 1),   # 1 item
+        Order(11, (4, 9), 2),   # 2 items
+        Order(12, (15, 15), 1), # 1 item (far away)
+        Order(13, (1, 14), 3),  # 3 items
+        Order(14, (14, 1), 2)   # 2 items
+    ]
+    
+    drones = [Drone(i, warehouse.position) for i in range(10)]
+    
+    # Genetic algorithm parameters
+    pop_size = 200
+    generations = 500
+    mutation_rate = 0.5
+    deadline = 200 
+    
+    print("Running genetic algorithm with:")
+    print(f"- {len(orders)} orders")
+    print(f"- {sum(o.items for o in orders)} total items")
+    print(f"- {len(drones)} drones")
+    print(f"- Deadline: {deadline} turns")
+    
+    solution = genetic_algorithm(
+        warehouse, orders, drones, 
+        pop_size, generations, mutation_rate,
+        deadline
+    )
+    
+    # Evaluation
+    final_score, makespan = evaluate(solution, warehouse, orders, drones, deadline)
+    print(f"\nFinal Score: {final_score}")
+    print(f"Makespan: {makespan} turns")
+    
+    # Detailed statistics
+    print("\nOrder fulfillment:")
+    order_deliveries = defaultdict(int)
+    for _, order_id in solution:
+        order_deliveries[order_id] += 1
+    
+    for order in orders:
+        fulfilled = order_deliveries.get(order.order_id, 0)
+        print(f"Order {order.order_id}: {fulfilled}/{order.items} items")
+    
+    print("\nDrone workloads:")
+    drone_work = defaultdict(int)
+    for drone_id, _ in solution:
+        drone_work[drone_id] += 1
+    
+    for drone_id in sorted(drone_work.keys()):
+        print(f"Drone {drone_id}: {drone_work[drone_id]} deliveries")
 
-                drone_id = int(parts[0])
-                action = parts[1]
-                drone = self.drones[drone_id]
-
-                if action == "L":
-                    warehouse_id = int(parts[2])
-                    product_id = int(parts[3])
-                    quantity = int(parts[4])
-                    warehouse = self.warehouses[warehouse_id]
-
-                    if warehouse.has_product(product_id, quantity):
-                        required_weight = quantity * self.product_weights[product_id]
-                        if (sum(self.product_weights[p] * q for p, q in drone.inventory.items()) 
-                            + required_weight) <= drone.max_payload:
-                            drone.load(warehouse, product_id, quantity, self.map)
-
-                elif action == "D":
-                    order_id = int(parts[2])
-                    product_id = int(parts[3])
-                    quantity = int(parts[4])
-                    order = self.orders[order_id]
-
-                    if drone.inventory.get(product_id, 0) >= quantity:
-                        drone.deliver(order, product_id, quantity, self.map)
-
-            # Calculate actual fulfilled orders
-            for order in self.orders:
-                if order.is_fulfilled() and order.fullfill_turn is not None:
-                    if order.fullfill_turn <= self.deadline:
-                        score = ((self.deadline - order.fullfill_turn) / self.deadline) * 100
-                        total_score += score
-
-        except Exception as e:
-            print(f"Evaluation error: {str(e)}")
-            
-        return (total_score,)
-
-    def crossover(self, ind1, ind2):
-        """Safe crossover with command validation"""
-        if len(ind1) < 2 or len(ind2) < 2:
-            return ind1, ind2
-
-        try:
-            max_cx_point = min(len(ind1), len(ind2)) - 1
-            if max_cx_point < 1:
-                return ind1, ind2
-
-            cx_point = random.randint(1, max_cx_point)
-            ind1[cx_point:], ind2[cx_point:] = ind2[cx_point:], ind1[cx_point:]
-            
-            # Validate crossover results
-            ind1[:] = [cmd for cmd in ind1 if self.validate_command(cmd.split())]
-            ind2[:] = [cmd for cmd in ind2 if self.validate_command(cmd.split())]
-            
-        except Exception as e:
-            print(f"Crossover error: {str(e)}")
-            
-        return ind1, ind2
-
-    def mutate_individual(self, individual):
-        """Targeted mutation with validity checks"""
-        if len(individual) == 0:
-            return individual,
-
-        valid_indices = [
-            i for i, cmd in enumerate(individual) 
-            if self.validate_command(cmd.split())
-        ]
-        
-        if not valid_indices:
-            return individual,
-
-        idx = random.choice(valid_indices)
-        parts = individual[idx].split()
-        
-        try:
-            # Mutation type 1: Change warehouse
-            if parts[1] == "L" and random.random() < 0.7:
-                product_id = int(parts[3])
-                quantity = int(parts[4])
-                candidate_warehouses = [
-                    w for w in self.warehouses
-                    if w.has_product(product_id, quantity)
-                ]
-                if candidate_warehouses:
-                    new_warehouse = random.choice(candidate_warehouses)
-                    parts[2] = str(new_warehouse.warehouse_id)
-                    
-            # Mutation type 2: Optimize quantity
-            elif parts[1] in ("L", "D") and random.random() < 0.3:
-                max_quantity = int(parts[4])
-                new_quantity = random.randint(1, max_quantity)
-                parts[4] = str(new_quantity)
-                
-            # Mutation type 3: Drone reassignment
-            elif random.random() < 0.4:
-                new_drone = random.choice([
-                    d for d in self.drones 
-                    if d.max_payload >= int(parts[4]) * self.product_weights[int(parts[3])]
-                ])
-                parts[0] = str(new_drone.drone_id)
-                
-            individual[idx] = " ".join(parts)
-            
-            if not self.validate_command(parts):
-                individual.pop(idx)  # Remove invalid mutations
-                
-        except Exception as e:
-            print(f"Mutation error: {str(e)}")
-            
-        return individual,
-
-    def solve(self, log_callback=None):
-        """Evolutionary process with enhanced validation"""
-        # Population initialization
-        population = self.toolbox.population(n=50)
-
-        # Evolutionary setup
-        hof = tools.HallOfFame(1)
-        stats = tools.Statistics(lambda ind: ind.fitness.values[0])
-        stats.register("avg", lambda x: sum(x)/len(x) if x else 0)
-        stats.register("max", max)
-        stats.register("min", min)
-
-        # Run evolution
-        algorithms.eaSimple(
-            population, self.toolbox,
-            cxpb=0.6, mutpb=0.3, ngen=25,
-            stats=stats, halloffame=hof, verbose=True
-        )
-
-        # Final validation and output
-        best_commands = [
-            cmd for cmd in hof[0] 
-            if self.validate_command(cmd.split())
-        ]
-        
-        # Verify final score matches reported
-        final_score = self.evaluate_individual(best_commands)[0]
-        
-        output = [
-            str(len(best_commands)),
-            *best_commands,
-            f"Total Score: {final_score}"
-        ]
-        
-        return "\n".join(output)
+if __name__ == "__main__":
+    main()
