@@ -6,7 +6,6 @@ from parser.dataset_parser import DatasetParser
 from solvers.greedy_solver import GreedySolver
 from gui.visualizer import Visualizer  # Import Visualizer to show the simulation
 from solvers.dumb_solver import DumbSolver
-from solvers.genetic_algorithm import GeneticSolver
 from solvers.greedy_multiple_products import GreedySolverMultipleProducts
 from solvers.greedy_big_orders import GreedyBigOrdersFirst
 from solvers.greedy_more_turns import GreedyMoreTurns
@@ -23,7 +22,6 @@ class SolverApp:
         self.solvers = {
             "GreedySolver": GreedySolver,
             "DumbSolver": DumbSolver,
-            "GeneticAlgorithm": GeneticSolver,
             "GreedySolverMultipleProducts": GreedySolverMultipleProducts,
             "GreedyBigOrdersFirst": GreedyBigOrdersFirst,
             "GreedyMoreTurns": GreedyMoreTurns,
