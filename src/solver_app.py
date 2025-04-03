@@ -12,6 +12,7 @@ from solvers.greedy_big_orders import GreedyBigOrdersFirst
 from solvers.greedy_more_turns import GreedyMoreTurns
 from solvers.greedy_far_warehouse import GreedyFarWarehouse
 from solvers.meta_heuristics import hill_climbing, simulated_annealing, improved_genetic_algorithm
+from solvers.greedy_random_warehouse import GreedyRandomWarehouse
 
 class SolverApp:
     def __init__(self, root):
@@ -29,7 +30,8 @@ class SolverApp:
             "GreedyFarWarehouse": GreedyFarWarehouse,
             "Hill Climbing": hill_climbing,
             "Simulated Annealing": simulated_annealing,
-            "Genetic Algorithm": improved_genetic_algorithm
+            "Genetic Algorithm": improved_genetic_algorithm,
+            "GreedyRandomWarehouse": GreedyRandomWarehouse
         }
 
         self.metaheuristics = {
@@ -124,10 +126,11 @@ class SolverApp:
         self.start_visualization(filename[:-3])
 
     def start_visualization(self, filename):
-        if self.selected_solver in [DumbSolver]:
-            # Handle simple solvers
-            solver = self.selected_solver(self.parsed_data)
-            self.solution = solver.solve()
+        # Create a new window and start the Visualizer
+        if self.selected_solver == DumbSolver or self.selected_solver == GreedyRandomWarehouse:
+            # Start solver
+            solver = self.selected_solver(self.parsed_data, filename[:-3])
+            self.solution = solver.solve()  # Capture the solution
             self.simulation_complete = True
         elif self.selected_solver in [hill_climbing, simulated_annealing, improved_genetic_algorithm]:
             # Handle metaheuristics with special visualizer
