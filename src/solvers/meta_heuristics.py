@@ -121,7 +121,7 @@ def hill_climbing(warehouse: Warehouse, orders: List[Order], drones: List[Drone]
             
         # Call callback if provided
         if callback and not callback(current_solution, current_score, iteration):
-            break  # Early termination if callback returns False
+            print("Early termination requested.")
             
     return current_solution
 

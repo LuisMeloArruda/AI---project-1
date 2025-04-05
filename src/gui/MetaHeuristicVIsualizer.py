@@ -259,6 +259,7 @@ class MetaheuristicVisualizer:
                 self.progress["maximum"] = max_iter
                 
                 def callback(solution, score, iteration):
+                    print(f"Iteration {iteration}: Score {score}")
                     if not self.running:
                         return False  # Stop if user requested early termination
                     self.scores_history.append(score)
@@ -278,6 +279,7 @@ class MetaheuristicVisualizer:
                 self.progress["maximum"] = max_iter
                 
                 def callback(solution, score, iteration, temp):
+                    print(f"Iteration {iteration}: Score {score}, Temp {temp}")
                     if not self.running:
                         return False
                     self.scores_history.append(score)
@@ -298,6 +300,7 @@ class MetaheuristicVisualizer:
                 self.progress["maximum"] = generations
                 
                 def callback(solution, score, generation, pop_stats):
+                    print(f"Generation {generation}: Score {score}")
                     if not self.running:
                         return False
                     self.scores_history.append(score)
@@ -336,9 +339,11 @@ class MetaheuristicVisualizer:
                 current_score = self.scores_history[-1]
                 self.score_label.config(text=f"Current Score: {current_score:.1f}")
                 
-                # Update score plot
-                self.ax1.clear()
-                self.ax1.plot(self.iterations_history, self.scores_history, 'b-')
+                # Update score plot without clearing
+                self.score_line.set_xdata(self.iterations_history)
+                self.score_line.set_ydata(self.scores_history)
+                self.ax1.relim()  # Recalculate limits
+                self.ax1.autoscale_view()  # Autoscale plot
                 self.ax1.set_title('Score Progression')
                 self.ax1.set_xlabel('Iteration')
                 self.ax1.set_ylabel('Score')
@@ -370,10 +375,16 @@ class MetaheuristicVisualizer:
                 self.solution_text.insert(tk.END, solution_str)
     
     def update_solution_visualization(self):
-        """Update the solution visualization plots"""
-        # Clear previous drawings
-        self.ax2.clear()
-        self.ax3.clear()
+        """Update the solution visualization plots without full clearing"""
+        # Remove previously drawn scatter and line elements
+        for ax in [self.ax2, self.ax3]:
+            for artist in list(ax.collections) + list(ax.lines):
+                artist.remove()
+
+        # Reuse or update titles and labels
+        self.ax2.set_title("Map Visualization")
+        self.ax2.set_xlabel("X")
+        self.ax2.set_ylabel("Y")
         
         # Plot warehouse
         self.ax2.scatter(
@@ -386,46 +397,52 @@ class MetaheuristicVisualizer:
         order_requirements = {o.order_id: o.items for o in self.orders}
         
         if self.best_solution:
-            # Count deliveries per order
             order_deliveries = {}
-            for _, order_id in self.best_solution:
-                order_deliveries[order_id] = order_deliveries.get(order_id, 0) + 1
-            
-            # Plot orders with fulfillment status
+            for drone_action in self.best_solution:
+                if isinstance(drone_action, tuple) and len(drone_action) == 2:
+                    _, order_id = drone_action
+                    order_deliveries[order_id] = order_deliveries.get(order_id, 0) + 1
+
             for order in self.orders:
                 x, y = order.position
                 delivered = order_deliveries.get(order.order_id, 0)
                 required = order.items
                 
                 if delivered >= required:
-                    color = 'green'  # Fully fulfilled
+                    color = 'green'
                     alpha = 0.7
                 elif delivered > 0:
-                    color = 'orange'  # Partially fulfilled
+                    color = 'orange'
                     alpha = 0.5 + (delivered/required)*0.2
                 else:
-                    color = 'red'  # Not fulfilled
+                    color = 'red'
                     alpha = 0.3
                 
                 self.ax2.scatter(x, y, c=color, marker='o', s=50, alpha=alpha)
                 
-                # Add text showing fulfillment
                 if delivered > 0:
                     self.ax2.text(
                         x, y, f"{delivered}/{required}",
                         fontsize=8, ha='center', va='bottom'
                     )
+
+            for drone in self.best_solution:
+                if hasattr(drone, 'history') and len(drone.history) >= 2:
+                    xs, ys = zip(*drone.history)
+                    self.ax2.plot(xs, ys, linestyle='--', linewidth=1.5, alpha=0.6, label=f'Drone {drone.id}')
         else:
-            # Plot all orders as not fulfilled
             for order in self.orders:
                 x, y = order.position
                 self.ax2.scatter(x, y, c='red', marker='o', s=50, alpha=0.3)
+
+        # ax3 visualizations based on algorithm
+        self.ax3.set_title('')
+        self.ax3.set_xlabel('')
+        self.ax3.set_ylabel('')
         
-        # Algorithm-specific visualization
         if self.selected_algorithm == improved_genetic_algorithm:
             self.ax3.set_title('Population Fitness Distribution')
             if len(self.scores_history) > 10:
-                # Show histogram of recent scores
                 recent_scores = self.scores_history[-100:] if len(self.scores_history) > 100 else self.scores_history
                 self.ax3.hist(recent_scores, bins=20, color='skyblue', edgecolor='black')
                 self.ax3.set_xlabel('Score')
@@ -433,7 +450,6 @@ class MetaheuristicVisualizer:
         elif self.selected_algorithm == simulated_annealing:
             self.ax3.set_title('Temperature Cooling')
             if len(self.scores_history) > 10:
-                # Simulate temperature decay
                 temps = [1000 * (0.997**i) for i in range(len(self.scores_history))]
                 self.ax3.plot(temps, 'r-', label='Temperature')
                 self.ax3.set_xlabel('Iteration')
@@ -442,6 +458,8 @@ class MetaheuristicVisualizer:
         
         self.ax2.legend()
         self.ax2.grid(True)
+
+
     
     def format_solution(self, solution):
         """Format the solution for display"""
