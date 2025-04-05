@@ -99,3 +99,6 @@ Iteration 97 score: 57646.98521147332
 Iteration 98 score: 56227.562769375116
 Iteration 99 score: 57584.99907073893
 Average score: 57418.390033010895
+Median score: 57474.60
+Q1 (25th percentile): 57032.70
+Q3 (75th percentile): 57801.14

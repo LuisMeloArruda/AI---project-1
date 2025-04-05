@@ -18,6 +18,7 @@ class GreedyRandomWarehouse:
         self.deadline = parsed_data["deadline"]
         self.products = parsed_data["products"]  # List of Product objects
         self.product_weights = {p.product_id: p.weight for p in self.products}
+        self.filename = filename
 
     def solve(self, log_callback=None):
         Scores = []
@@ -118,7 +119,9 @@ class GreedyRandomWarehouse:
             Scores.append(total_score)
             print(f"Iteration {i + 1}: Score = {total_score}")
             
-        with open("{filename}_solution_GreedyRandomWareshouse.txt", "w") as file:
+        solution_path_dir = "../data/solutions/"
+        output_path = solution_path_dir + self.filename + "_solution_GreedyRandomWareshouse.txt"
+        with open(output_path, "w") as file:
             for i in range(len(Scores)):
                 score = Scores[i]
                 file.write(f"Iteration {i} score: {score}\n")

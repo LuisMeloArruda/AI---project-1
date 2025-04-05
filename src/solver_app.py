@@ -18,7 +18,7 @@ class SolverApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Solver Application")
-        self.root.geometry("600x500")
+        self.root.geometry(f"{self.root.winfo_screenwidth()}x{self.root.winfo_screenheight()}+0+0")
         self.root.configure(bg="#f0f0f0")
 
         self.solvers = {
@@ -129,7 +129,7 @@ class SolverApp:
         # Create a new window and start the Visualizer
         if self.selected_solver == DumbSolver or self.selected_solver == GreedyRandomWarehouse:
             # Start solver
-            solver = self.selected_solver(self.parsed_data, filename[:-3])
+            solver = self.selected_solver(self.parsed_data, filename)
             self.solution = solver.solve()  # Capture the solution
             self.simulation_complete = True
         elif self.selected_solver in [hill_climbing, simulated_annealing, improved_genetic_algorithm]:
