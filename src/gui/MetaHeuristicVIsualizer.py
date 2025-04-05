@@ -360,7 +360,7 @@ class MetaheuristicVisualizer:
             self.canvas.draw()
             
             # Schedule next update
-            self.root.after(200, self.update_ui)
+            self.root.after(50, self.update_ui)
         else:
             # Algorithm completed
             self.progress["value"] = self.progress["maximum"]
