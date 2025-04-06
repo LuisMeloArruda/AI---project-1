@@ -28,9 +28,6 @@ class SolverApp:
             "GreedyBigOrdersFirst": GreedyBigOrdersFirst,
             "GreedyMoreTurns": GreedyMoreTurns,
             "GreedyFarWarehouse": GreedyFarWarehouse,
-            "Hill Climbing": hill_climbing,
-            "Simulated Annealing": simulated_annealing,
-            "Genetic Algorithm": improved_genetic_algorithm,
             "GreedyRandomWarehouse": GreedyRandomWarehouse
         }
 
