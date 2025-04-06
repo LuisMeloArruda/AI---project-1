@@ -2,23 +2,8 @@ import random
 import math
 from typing import List, Tuple, Dict, Optional, Callable
 from collections import defaultdict
-
-class Order:
-    def __init__(self, order_id: int, position: Tuple[int, int], items: int):
-        self.order_id = order_id
-        self.position = position
-        self.items = items
-
-class Warehouse:
-    def __init__(self, warehouse_id: int, position: Tuple[int, int]):
-        self.warehouse_id = warehouse_id
-        self.position = position
-
-class Drone:
-    def __init__(self, drone_id: int, position: Tuple[int, int]):
-        self.drone_id = drone_id
-        self.position = position
-        self.time_used = 0
+from .meta_heuristics_models import Order, Warehouse, Drone
+from .meta_heuristics_dataset import warehouse, orders, drones, deadline
 
 def distance(pos1: Tuple[int, int], pos2: Tuple[int, int]) -> int:
     return math.ceil(math.sqrt((pos1[0] - pos2[0])**2 + (pos1[1] - pos2[1])**2))
@@ -344,113 +329,6 @@ def smart_mutation(chromosome: List[Tuple[int, int]], rate: float,
 
 
 def main():
-    warehouse = Warehouse(0, (0, 0))
-
-    orders = [
-        Order(0, (2, 3), 2),
-        Order(1, (5, 5), 3),
-        Order(2, (8, 2), 1),
-        Order(3, (7, 9), 4),
-        Order(4, (10, 10), 2),
-        Order(5, (12, 4), 3),
-        Order(6, (15, 5), 1),
-        Order(7, (18, 8), 2),
-        Order(8, (20, 3), 5),
-        Order(9, (4, 14), 2),
-        Order(10, (3, 18), 1),
-        Order(11, (6, 16), 3),
-        Order(12, (8, 19), 4),
-        Order(13, (11, 17), 2),
-        Order(14, (14, 15), 1),
-        Order(15, (17, 13), 5),
-        Order(16, (19, 12), 3),
-        Order(17, (1, 7), 4),
-        Order(18, (5, 8), 2),
-        Order(19, (9, 6), 3),
-        Order(20, (13, 3), 1),
-        Order(21, (16, 2), 2),
-        Order(22, (18, 1), 4),
-        Order(23, (19, 7), 3),
-        Order(24, (3, 10), 5),
-        Order(25, (7, 12), 2),
-        Order(26, (10, 14), 1),
-        Order(27, (12, 18), 3),
-        Order(28, (14, 20), 4),
-        Order(29, (17, 17), 2),
-        Order(30, (19, 15), 1),
-        Order(31, (2, 19), 3),
-        Order(32, (4, 5), 4),
-        Order(33, (6, 3), 2),
-        Order(34, (9, 1), 5),
-        Order(35, (11, 7), 3),
-        Order(36, (13, 9), 2),
-        Order(37, (15, 12), 1),
-        Order(38, (18, 14), 4),
-        Order(39, (20, 10), 3),
-        Order(40, (1, 2), 5),
-        Order(41, (3, 4), 2),
-        Order(42, (6, 6), 1),
-        Order(43, (9, 8), 3),
-        Order(44, (11, 11), 4),
-        Order(45, (14, 13), 2),
-        Order(46, (16, 16), 1),
-        Order(47, (19, 18), 3),
-        Order(48, (2, 12), 4),
-        Order(49, (5, 14), 2),
-        Order(50, (8, 16), 5),
-        Order(51, (11, 19), 3),
-        Order(52, (13, 20), 1),
-        Order(53, (16, 18), 2),
-        Order(54, (18, 17), 4),
-        Order(55, (20, 15), 3),
-        Order(56, (1, 9), 5),
-        Order(57, (4, 7), 2),
-        Order(58, (7, 5), 1),
-        Order(59, (10, 3), 3),
-        Order(60, (12, 6), 4),
-        Order(61, (15, 8), 2),
-        Order(62, (17, 11), 1),
-        Order(63, (19, 13), 5),
-        Order(64, (20, 20), 3),
-        Order(65, (2, 17), 4),
-        Order(66, (5, 19), 2),
-        Order(67, (8, 14), 1),
-        Order(68, (11, 12), 3),
-        Order(69, (13, 10), 4),
-        Order(70, (16, 7), 2),
-        Order(71, (18, 5), 1),
-        Order(72, (20, 2), 5),
-        Order(73, (3, 15), 3),
-        Order(74, (6, 17), 4),
-        Order(75, (9, 20), 2),
-        Order(76, (12, 15), 1),
-        Order(77, (15, 13), 5),
-        Order(78, (18, 10), 3),
-        Order(79, (20, 8), 4),
-        Order(80, (1, 6), 2),
-        Order(81, (4, 8), 1),
-        Order(82, (7, 11), 3),
-        Order(83, (10, 13), 4),
-        Order(84, (13, 16), 2),
-        Order(85, (16, 19), 1),
-        Order(86, (18, 20), 5),
-        Order(87, (20, 18), 3),
-        Order(88, (2, 10), 4),
-        Order(89, (5, 12), 2),
-        Order(90, (8, 9), 1),
-        Order(91, (11, 6), 3),
-        Order(92, (14, 4), 4),
-        Order(93, (17, 2), 2),
-        Order(94, (19, 1), 1),
-        Order(95, (20, 5), 5),
-        Order(96, (3, 18), 3),
-        Order(97, (6, 15), 4),
-        Order(98, (9, 17), 2),
-        Order(99, (12, 14), 1),
-    ]
-
-    drones = [Drone(i, warehouse.position) for i in range(20)]
-    deadline = 10000
 
     # Example usage with callbacks
     def hc_callback(solution, score, iteration):
